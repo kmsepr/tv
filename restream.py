@@ -31,6 +31,7 @@ PLAYLISTS = {
     "usa": "https://iptv-org.github.io/iptv/countries/us.m3u",
     "uk": "https://iptv-org.github.io/iptv/countries/uk.m3u",
     "uae": "https://iptv-org.github.io/iptv/countries/ae.m3u",
+    "newzealand": "https://iptv-org.github.io/iptv/countries/nz.m3u",
     "saudi": "https://iptv-org.github.io/iptv/countries/sa.m3u",
     "pakistan": "https://iptv-org.github.io/iptv/countries/pk.m3u",
     "iran": "https://iptv-org.github.io/iptv/countries/ir.m3u",
