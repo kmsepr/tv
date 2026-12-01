@@ -5,6 +5,7 @@ import logging
 import random
 import requests
 import subprocess
+from urllib.parse import quote
 from flask import Flask, Response, render_template_string, abort, stream_with_context, request
 
 # ============================================================
@@ -68,7 +69,7 @@ PLAYLISTS = {
     "japanese":"https://iptv-org.github.io/iptv/languages/jpn.m3u",
     "korean":  "https://iptv-org.github.io/iptv/languages/kor.m3u",
 
-"vietnamese": "https://iptv-org.github.io/iptv/languages/vie.m3u",
+    "vietnamese": "https://iptv-org.github.io/iptv/languages/vie.m3u",
 }
 
 CACHE = {}
@@ -165,8 +166,6 @@ def get_channels(name: str):
         logging.error("Load failed %s: %s", name, e)
         return []
 
-
-
 # ============================================================
 # HTML TEMPLATES
 # ============================================================
@@ -179,13 +178,16 @@ HOME_HTML = """<!doctype html>
 body{background:#000;color:#0f0;font-family:Arial;padding:16px}
 a{color:#0f0;text-decoration:none;border:1px solid #0f0;padding:10px;margin:8px;border-radius:8px;display:inline-block}
 a:hover{background:#0f0;color:#000}
+button.k{padding:10px;border-radius:8px;border:1px solid #0f0;background:#111;color:#0f0;margin:8px;cursor:pointer}
+button.k:hover{background:#0f0;color:#000}
 .search-btn{display:inline-block;padding:8px;border:1px solid #0f0;border-radius:8px;margin-left:8px}
 </style>
 </head>
 <body>
 <h2>🌐 IPTV</h2>
 
-<a href="/random" style="background:#0f0;color:#000">🎲 Random Channel</a>
+<a href="/random" style="background:#0f0;color:#000">🎲 Random Channel (0)</a>
+<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
 <a href="/favourites" style="border-color:yellow;color:yellow">⭐ Favourites</a>
 
 <form action="/search" method="get" style="display:inline-block;margin-left:8px;">
@@ -197,6 +199,19 @@ a:hover{background:#0f0;color:#000}
 {% for key, url in playlists.items() %}
 <a href="/list/{{ key }}">{{ key|capitalize }}</a>
 {% endfor %}
+
+<script>
+document.addEventListener("keydown", function(e){
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+  if(e.key === "0"){
+    e.preventDefault();
+    window.location.href = "/random";
+  }
+});
+</script>
 </body>
 </html>"""
 
@@ -211,16 +226,16 @@ body{background:#000;color:#0f0;font-family:Arial;padding:12px}
 .card img{width:42px;height:42px;background:#222;border-radius:6px}
 a.btn{border:1px solid #0f0;color:#0f0;padding:6px 8px;border-radius:6px;text-decoration:none;margin-right:8px}
 a.btn:hover{background:#0f0;color:#000}
-button.k{padding:6px 8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px}
+button.k{padding:6px 8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px;cursor:pointer}
+button.k:hover{background:#0f0;color:#000}
 input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0}
-.keypad{margin-top:8px}
-.kbtn{padding:8px;width:36px;border-radius:6px;margin:2px;border:1px solid #0f0;background:#111;color:#0f0}
 </style>
 </head>
 <body>
 <h3>{{ group|capitalize }} Channels</h3>
 <a href="/">← Back</a>
-<a class="btn" href="/random/{{ group }}" style="background:#0f0;color:#000">🎲 Random</a>
+<a class="btn" href="/random/{{ group }}" style="background:#0f0;color:#000">🎲 Random (0)</a>
+<button class="k" onclick="window.location.href='/random/{{ group }}'">0: 🎲</button>
 
 <div style="margin-top:10px;">
   <input id="search" placeholder="Type or use keypad..." >
@@ -239,7 +254,7 @@ input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;backg
     <strong>{{ ch.title }}</strong>
     <div style="margin-top:6px">
       <a class="btn" href="/watch/{{ group }}/{{ loop.index0 }}" target="_blank">▶️</a>
-<a class="btn" href="/watch-240p/{{ group }}/{{ loop.index0 }}" target="_blank">📉 240p</a>
+      <a class="btn" href="/watch-240p/{{ group }}/{{ loop.index0 }}" target="_blank">📉 240p</a>
       <button class="k" onclick='addFav("{{ ch.title|replace('"','&#34;') }}","{{ ch.url }}","{{ ch.logo }}")'>⭐</button>
     </div>
   </div>
@@ -248,11 +263,22 @@ input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;backg
 </div>
 
 <script>
+/* 0 key -> random playback in current group */
+document.addEventListener("keydown", function(e){
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+  if(e.key === "0"){
+    e.preventDefault();
+    window.location.href = "/random/{{ group }}";
+  }
+});
+
 /* keypad + search integration */
 function updateSearch(ch){
   const inp = document.getElementById('search');
   inp.value = inp.value + ch;
-  // do not auto-filter — user will press 🔍 (doSearch)
 }
 
 function clearSearch(){
@@ -265,14 +291,12 @@ function doSearch(){
     alert("Type something to search");
     return;
   }
-  // go to the flat search results page
   window.location = '/search?q=' + encodeURIComponent(q);
 }
 
 /* favourites client-side */
 function addFav(title, url, logo){
   let f = JSON.parse(localStorage.getItem('favs') || '[]');
-  // prevent duplicates
   if (!f.find(x => x.url === url)) {
     f.push({title:title, url:url, logo:logo});
     localStorage.setItem('favs', JSON.stringify(f));
@@ -303,6 +327,7 @@ input#q{width:70%;padding:8px;border-radius:6px;border:1px solid #0f0;background
 <body>
 <h3>Search results for: "<span id="term">{{ query }}</span>"</h3>
 <a href="/">← Back</a>
+<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
 
 <div style="margin-top:10px;">
   <input id="q" value="{{ query }}" placeholder="Search..." >
@@ -319,7 +344,6 @@ input#q{width:70%;padding:8px;border-radius:6px;border:1px solid #0f0;background
         <strong>{{ r.title }}</strong>
         <div style="margin-top:6px">
           <a class="btn" href="/watch/all/{{ r.index }}" target="_blank">▶ Watch</a>
-         
           <button class="k" onclick='addFav("{{ r.title|replace('"','&#34;') }}","{{ r.url }}","{{ r.logo }}")'>⭐</button>
         </div>
       </div>
@@ -331,6 +355,17 @@ input#q{width:70%;padding:8px;border-radius:6px;border:1px solid #0f0;background
 </div>
 
 <script>
+document.addEventListener("keydown", function(e){
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+  if(e.key === "0"){
+    e.preventDefault();
+    window.location.href = "/random";
+  }
+});
+
 function goSearch(){
   const q = document.getElementById('q').value.trim();
   if(!q){ alert("Type something"); return; }
@@ -338,7 +373,6 @@ function goSearch(){
 }
 function clearBox(){ document.getElementById('q').value = ''; }
 
-// favourites (same as other pages)
 function addFav(title, url, logo){
   let f = JSON.parse(localStorage.getItem('favs') || '[]');
   if (!f.find(x => x.url === url)) {
@@ -350,7 +384,6 @@ function addFav(title, url, logo){
   }
 }
 
-/* allow pressing Enter key to search */
 document.getElementById('q').addEventListener('keydown', function(e){
   if(e.key === 'Enter'){ goSearch(); }
 });
@@ -389,6 +422,7 @@ video{
     text-decoration:none;
     cursor:pointer;
     margin:6px;
+    background:#111;
 }
 .btn:hover{
     background:#0f0;
@@ -425,6 +459,7 @@ video{
 <!-- Buttons -->
 <div style="margin-top:5px;">
   <button class="btn" onclick="reloadVideo()">🔄 Reload</button>
+  <button class="btn" onclick="window.location.href='{{ random_url or '/random' }}'">0: 🎲 Random</button>
   <button class="btn" style="border-color:yellow;color:yellow;" onclick="addFavWatch()">⭐ Favourite</button>
 </div>
 
@@ -440,9 +475,20 @@ video{
 </video>
 
 <script>
+document.addEventListener("keydown", function(e){
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+  if(e.key === "0"){
+    e.preventDefault();
+    window.location.href = "{{ random_url or '/random' }}";
+  }
+});
+
 function reloadVideo(){
     const v = document.getElementById("vid");
-    v.src = v.src;  // simple reload
+    v.src = v.src;
     v.play();
 }
 
@@ -464,7 +510,7 @@ function addFavWatch(){
 function copyURL(){
     const box = document.getElementById("urlBox");
     box.select();
-    box.setSelectionRange(0, 99999); // mobile compatibility
+    box.setSelectionRange(0, 99999);
     navigator.clipboard.writeText(box.value);
     alert("M3U8 URL copied!");
 }
@@ -484,15 +530,28 @@ body{background:#000;color:#0f0;font-family:Arial;padding:12px}
 .card img{width:42px;height:42px;background:#222;border-radius:6px}
 a.btn{border:1px solid yellow;color:yellow;padding:6px 8px;border-radius:6px;text-decoration:none;margin-right:8px}
 a.btn:hover{background:yellow;color:#000}
+button.k{padding:6px 10px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px;cursor:pointer}
 </style>
 </head>
 <body>
 <h2>⭐ Favourites</h2>
 <a href="/">← Back</a>
+<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
 
 <div id="favList" style="margin-top:12px;"></div>
 
 <script>
+document.addEventListener("keydown", function(e){
+  const active = document.activeElement;
+  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+    return;
+  }
+  if(e.key === "0"){
+    e.preventDefault();
+    window.location.href = "/random";
+  }
+});
+
 function loadFavs(){
   let f = JSON.parse(localStorage.getItem('favs') || '[]');
   let html = "";
@@ -501,7 +560,6 @@ function loadFavs(){
     <div class="card">
       <img src="${c.logo||''}" onerror="this.src='${'""" + LOGO_FALLBACK + """'}'">
       
-      <!-- delete button on right side -->
       <button onclick="delFav(${i})" 
               style="background:#000;color:red;border:1px solid red;
                      border-radius:6px;padding:4px 10px;font-size:20px;
@@ -560,18 +618,15 @@ def favourites():
 @app.route("/search")
 def search():
     q = request.args.get("q", "").strip()
-    # if no query, show page with empty results
     if not q:
         return render_template_string(SEARCH_HTML, query="", results=[], fallback=LOGO_FALLBACK)
 
     ql = q.lower()
-    # search in the 'all' playlist for a flat list
     all_channels = get_channels("all")
     results = []
     for idx, ch in enumerate(all_channels):
         title = (ch.get("title") or "").lower()
         group = (ch.get("group") or "").lower()
-        # match against title or group or url
         if ql in title or ql in group or ql in (ch.get("url") or "").lower():
             results.append({
                 "index": idx,
@@ -589,7 +644,7 @@ def random_global():
     ch = random.choice(channels)
     url = ch["url"]
     mime = "application/vnd.apple.mpegurl" if ".m3u8" in url else "video/mp4"
-    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime)
+    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime, random_url="/random")
 
 @app.route("/random/<group>")
 def random_category(group):
@@ -601,7 +656,7 @@ def random_category(group):
     ch = random.choice(channels)
     url = ch["url"]
     mime = "application/vnd.apple.mpegurl" if ".m3u8" in url else "video/mp4"
-    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime)
+    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime, random_url=f"/random/{group}")
 
 @app.route("/watch/<group>/<int:idx>")
 def watch_channel(group, idx):
@@ -613,19 +668,11 @@ def watch_channel(group, idx):
     ch = channels[idx]
     url = ch["url"]
     mime = "application/vnd.apple.mpegurl" if ".m3u8" in url else "video/mp4"
-    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime)
-
+    return render_template_string(WATCH_HTML, channel=ch, mime_type=mime, random_url=f"/random/{group}")
 
 @app.route("/watch/fav/<int:index>")
 def watch_fav(index):
-    try:
-        channel = favorites[index]  # your saved favorites list
-    except IndexError:
-        return "Favorite not found", 404
-
-    mime_type = "application/x-mpegURL" if channel['url'].endswith('.m3u8') else "video/mp4"
-    return render_template_string(WATCH_HTML, channel=channel, mime_type=mime_type)
-
+    return "Favourites are stored in browser localStorage. Open from /favourites.", 400
 
 @app.route("/play-240p-direct")
 def play_240p_direct():
@@ -661,26 +708,23 @@ def watch_direct():
         "logo": logo
     }
 
-    return render_template_string(WATCH_HTML, channel=channel, mime_type=mime)
+    return render_template_string(WATCH_HTML, channel=channel, mime_type=mime, random_url="/random")
 
 # ============================================================
-# 240p Low-data video proxy (no audio)
+# 240p Low-data video proxy
 # ============================================================
 def proxy_video_240p(source_url: str):
     cmd = [
         "ffmpeg", "-loglevel", "error",
 
-        # 🔁 reconnect safety (important for IPTV)
         "-reconnect", "1",
         "-reconnect_streamed", "1",
         "-reconnect_delay_max", "5",
 
         "-i", source_url,
 
-        # 🔻 240p with reduced fps
         "-vf", "scale=-2:240,fps=12",
 
-        # 🎥 VIDEO
         "-c:v", "libx264",
         "-profile:v", "baseline",
         "-level", "3.0",
@@ -688,23 +732,19 @@ def proxy_video_240p(source_url: str):
         "-tune", "zerolatency",
         "-pix_fmt", "yuv420p",
 
-        # 🔻 LOW video bitrate
         "-b:v", "45k",
         "-maxrate", "50k",
         "-bufsize", "90k",
 
-        # streaming-friendly GOP
         "-g", "24",
         "-keyint_min", "24",
         "-sc_threshold", "0",
 
-        # 🔊 AUDIO (ultra-low, but audible)
         "-c:a", "aac",
-        "-ac", "1",          # mono
-        "-ar", "22050",      # low sample rate
+        "-ac", "1",
+        "-ar", "22050",
         "-b:a", "16k",
 
-        # stream-safe container
         "-f", "mpegts",
         "pipe:1"
     ]
@@ -728,7 +768,7 @@ def proxy_video_240p(source_url: str):
             time.sleep(0.5)
             if proc.poll() is None:
                 proc.kill()
-        except:
+        except Exception:
             pass
 
 @app.route("/play-240p/<group>/<int:idx>")
@@ -773,9 +813,9 @@ def watch_240p(group, idx):
     return render_template_string(
         WATCH_HTML,
         channel=channel,
-        mime_type="video/mp2t"
+        mime_type="video/mp2t",
+        random_url=f"/random/{group}"
     )
-
 
 @app.route("/watch-240p-direct")
 def watch_240p_direct():
@@ -788,15 +828,15 @@ def watch_240p_direct():
 
     channel = {
         "title": title + " (240p)",
-        # ⚠️ IMPORTANT: source MUST be play-240p-direct
-        "url": f"/play-240p-direct?u={u}",
+        "url": f"/play-240p-direct?u={quote(u, safe='')}",
         "logo": logo
     }
 
     return render_template_string(
         WATCH_HTML,
         channel=channel,
-        mime_type="video/mp2t"
+        mime_type="video/mp2t",
+        random_url="/random"
     )
 
 # ============================================================
