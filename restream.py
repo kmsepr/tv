@@ -72,6 +72,18 @@ PLAYLISTS = {
     "vietnamese": "https://iptv-org.github.io/iptv/languages/vie.m3u",
 }
 
+SHELF_GROUPS = {
+    "Featured": ["all"],
+    "Countries": ["india", "usa", "uk", "uae", "newzealand", "saudi", "pakistan", "iran"],
+    "Categories": ["news", "sports", "movies", "music", "kids", "entertainment"],
+    "Languages": [
+        "english", "hindi", "tamil", "telugu", "malayalam", "kannada",
+        "marathi", "gujarati", "bengali", "punjabi", "arabic", "urdu",
+        "french", "spanish", "german", "turkish", "russian", "chinese",
+        "japanese", "korean", "vietnamese"
+    ],
+}
+
 CACHE = {}
 
 # ============================================================
@@ -173,42 +185,264 @@ HOME_HTML = """<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IPTV Restream</title>
+<title>IPTVFLIX — Live TV</title>
 <style>
-body{background:#000;color:#0f0;font-family:Arial;padding:16px}
-a{color:#0f0;text-decoration:none;border:1px solid #0f0;padding:10px;margin:8px;border-radius:8px;display:inline-block}
-a:hover{background:#0f0;color:#000}
-button.k{padding:10px;border-radius:8px;border:1px solid #0f0;background:#111;color:#0f0;margin:8px;cursor:pointer}
-button.k:hover{background:#0f0;color:#000}
-.search-btn{display:inline-block;padding:8px;border:1px solid #0f0;border-radius:8px;margin-left:8px}
+:root{
+  --bg:#141414;
+  --surface:#1f1f1f;
+  --surface-hover:#2b2b2b;
+  --accent:#e50914;
+  --accent-hover:#f6121d;
+  --text:#ffffff;
+  --muted:#b3b3b3;
+  --fav:#f5c518;
+  --border:#333333;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,Helvetica,sans-serif;
+  margin:0;
+  padding:0 0 36px 0;
+}
+a:focus,button:focus,input:focus{
+  outline:3px solid #ffffff;
+  outline-offset:2px;
+}
+
+/* Top bar */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(20,20,20,0.96);
+  border-bottom:1px solid var(--border);
+  padding:12px 16px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.brand{
+  font-size:22px;
+  font-weight:bold;
+  letter-spacing:1.5px;
+  color:var(--accent);
+  text-decoration:none;
+}
+.nav-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+.btn-red{
+  background:var(--accent);
+  color:#fff;
+  text-decoration:none;
+  padding:8px 14px;
+  border-radius:4px;
+  font-weight:bold;
+  font-size:14px;
+  border:none;
+  cursor:pointer;
+  display:inline-block;
+}
+.btn-red:hover{background:var(--accent-hover)}
+.btn-fav{
+  background:var(--surface);
+  color:var(--fav);
+  border:1px solid var(--fav);
+  text-decoration:none;
+  padding:8px 12px;
+  border-radius:4px;
+  font-weight:bold;
+  font-size:14px;
+  display:inline-block;
+}
+.btn-fav:hover{background:var(--fav);color:#000}
+
+.search-form{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.search-form input{
+  padding:8px 10px;
+  border-radius:4px;
+  background:#0d0d0d;
+  border:1px solid #555;
+  color:#fff;
+  font-size:14px;
+  width:170px;
+}
+.btn-dark{
+  padding:8px 11px;
+  border-radius:4px;
+  border:1px solid #666;
+  background:var(--surface);
+  color:#fff;
+  font-size:14px;
+  cursor:pointer;
+}
+.btn-dark:hover{background:var(--surface-hover);border-color:#fff}
+
+/* Hero Banner */
+.hero{
+  background:linear-gradient(90deg, rgba(20,20,20,0.98) 0%, rgba(20,20,20,0.82) 60%, rgba(229,9,20,0.22) 100%), var(--surface);
+  padding:22px 16px;
+  border-bottom:1px solid var(--border);
+}
+.hero h1{
+  margin:0 0 8px 0;
+  font-size:24px;
+}
+.hero p{
+  margin:0 0 14px 0;
+  color:var(--muted);
+  font-size:14px;
+  max-width:680px;
+}
+.shortcut-bar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  font-size:12px;
+  color:var(--muted);
+}
+.kbd{
+  background:#000;
+  border:1px solid #555;
+  color:#fff;
+  padding:2px 6px;
+  border-radius:4px;
+  font-family:monospace;
+}
+
+/* Shelves */
+.container{padding:8px 16px}
+.shelf{margin-top:20px}
+.shelf-title{
+  margin:0 0 10px 0;
+  font-size:18px;
+  border-left:4px solid var(--accent);
+  padding-left:10px;
+}
+.tile-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(145px, 1fr));
+  gap:10px;
+}
+.tile{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:12px;
+  text-decoration:none;
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-height:74px;
+  transition:transform 0.12s ease, background 0.12s ease;
+}
+.tile:hover{
+  background:var(--surface-hover);
+  border-color:var(--accent);
+  transform:translateY(-2px);
+}
+.tile-num{
+  font-size:12px;
+  color:var(--muted);
+  font-family:monospace;
+}
+.tile-name{
+  font-size:15px;
+  font-weight:bold;
+  margin-top:4px;
+}
 </style>
 </head>
 <body>
-<h2>🌐 IPTV</h2>
 
-<a href="/random" style="background:#0f0;color:#000">🎲 Random Channel (0)</a>
-<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
-<a href="/favourites" style="border-color:yellow;color:yellow">⭐ Favourites</a>
+<div class="topbar">
+  <a class="brand" href="/">IPTVFLIX</a>
 
-<form action="/search" method="get" style="display:inline-block;margin-left:8px;">
-  <input id="home-search" name="q" placeholder="Search..." style="padding:8px;border-radius:6px;background:#111;border:1px solid #0f0;color:#0f0">
-  <button class="search-btn" type="submit">🔍</button>
-</form>
+  <div class="nav-actions">
+    <a class="btn-red" href="/random" id="btn-random">0: 🎲 Random</a>
+    <a class="btn-fav" href="/favourites" id="btn-favs">⭐ Favourites</a>
 
-<p>Select a category:</p>
-{% for key, url in playlists.items() %}
-<a href="/list/{{ key }}">{{ key|capitalize }}</a>
-{% endfor %}
+    <form class="search-form" action="/search" method="get">
+      <input id="home-search" name="q" placeholder="Search channel..." >
+      <button class="btn-dark" type="submit">🔍</button>
+    </form>
+  </div>
+</div>
+
+<div class="hero">
+  <h1>Unlimited Live Channels. Instant Playback.</h1>
+  <p>Browse global TV playlists by country, genre, or language—or jump straight into a random stream or low-data 240p feed.</p>
+  <div class="shortcut-bar">
+    <span><span class="kbd">0</span> Random Channel</span>
+    <span><span class="kbd">/</span> Search</span>
+    <span><span class="kbd">1</span>–<span class="kbd">9</span> Quick Jump</span>
+    <span><span class="kbd">Esc</span> Exit Input</span>
+  </div>
+</div>
+
+<div class="container">
+  {% set ns = namespace(counter=1) %}
+  {% for section_name, keys in shelves.items() %}
+  <div class="shelf" id="shelf-{{ loop.index }}">
+    <h2 class="shelf-title">{{ section_name }}</h2>
+    <div class="tile-grid">
+      {% for key in keys %}
+      <a class="tile" href="/list/{{ key }}" {% if ns.counter <= 9 %}data-hotkey="{{ ns.counter }}"{% endif %}>
+        <span class="tile-num">{% if ns.counter <= 9 %}Key {{ ns.counter }}{% else %}Playlist{% endif %}</span>
+        <span class="tile-name">{{ key|capitalize }}</span>
+      </a>
+      {% set ns.counter = ns.counter + 1 %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
 
 <script>
 document.addEventListener("keydown", function(e){
   const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+  const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+
+  if(e.key === "Escape"){
+    if(isTyping){ active.blur(); }
     return;
   }
+
+  if(isTyping){
+    return;
+  }
+
   if(e.key === "0"){
     e.preventDefault();
     window.location.href = "/random";
+    return;
+  }
+
+  if(e.key === "/"){
+    e.preventDefault();
+    const box = document.getElementById("home-search");
+    if(box){ box.focus(); box.select(); }
+    return;
+  }
+
+  if(/^[1-9]$/.test(e.key)){
+    const target = document.querySelector('.tile[data-hotkey="' + e.key + '"]');
+    if(target){
+      e.preventDefault();
+      window.location.href = target.getAttribute("href");
+    }
   }
 });
 </script>
@@ -219,26 +453,28 @@ LIST_HTML = """<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ group|capitalize }} Channels</title>
+<title>{{ group|capitalize }} Channels — IPTVFLIX</title>
 <style>
-body{background:#000;color:#0f0;font-family:Arial;padding:12px}
-.card{display:flex;align-items:center;gap:10px;border:1px solid #0f0;border-radius:8px;padding:8px;margin:8px 0;background:#111}
-.card img{width:42px;height:42px;background:#222;border-radius:6px}
-a.btn{border:1px solid #0f0;color:#0f0;padding:6px 8px;border-radius:6px;text-decoration:none;margin-right:8px}
-a.btn:hover{background:#0f0;color:#000}
-button.k{padding:6px 8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px;cursor:pointer}
-button.k:hover{background:#0f0;color:#000}
-input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0}
+body{background:#141414;color:#fff;font-family:Arial;padding:12px;margin:0}
+a:focus,button:focus,input:focus{outline:3px solid #fff;outline-offset:2px}
+.card{display:flex;align-items:center;gap:10px;border:1px solid #333;border-radius:6px;padding:8px;margin:8px 0;background:#1f1f1f}
+.card img{width:42px;height:42px;background:#2a2a2a;border-radius:6px}
+a.btn{border:1px solid #555;color:#fff;padding:6px 10px;border-radius:4px;text-decoration:none;margin-right:6px;background:#2b2b2b;display:inline-block}
+a.btn:hover{background:#e50914;border-color:#e50914}
+a.btn-rand{background:#e50914;border-color:#e50914;color:#fff;font-weight:bold}
+button.k{padding:6px 10px;border-radius:4px;border:1px solid #555;background:#2b2b2b;color:#fff;margin-left:4px;cursor:pointer}
+button.k:hover{background:#444}
+input#search{width:60%;padding:8px;border-radius:4px;border:1px solid #555;background:#0d0d0d;color:#fff}
 </style>
 </head>
 <body>
-<h3>{{ group|capitalize }} Channels</h3>
-<a href="/">← Back</a>
-<a class="btn" href="/random/{{ group }}" style="background:#0f0;color:#000">🎲 Random (0)</a>
+<h3 style="margin-top:0">{{ group|capitalize }} Channels</h3>
+<a class="btn" href="/">← Home</a>
+<a class="btn btn-rand" href="/random/{{ group }}">0: 🎲 Random</a>
 <button class="k" onclick="window.location.href='/random/{{ group }}'">0: 🎲</button>
 
 <div style="margin-top:10px;">
-  <input id="search" placeholder="Type or use keypad..." >
+  <input id="search" placeholder="Type or press / to search..." >
   <button class="k" onclick="doSearch()">🔍</button>
   <button class="k" onclick="clearSearch()">✖</button>
 </div>
@@ -246,7 +482,7 @@ input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;backg
 <div id="channelList" style="margin-top:12px;">
 {% for ch in channels %}
 <div class="card" data-url="{{ ch.url }}" data-title="{{ ch.title }}">
-  <div style="font-size:20px;width:40px;text-align:center;color:#0f0">{{ loop.index }}.</div>
+  <div style="font-size:18px;width:40px;text-align:center;color:#b3b3b3">{{ loop.index }}.</div>
 
   <img src="{{ ch.logo or fallback }}" onerror="this.src='{{ fallback }}'">
 
@@ -255,7 +491,7 @@ input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;backg
     <div style="margin-top:6px">
       <a class="btn" href="/watch/{{ group }}/{{ loop.index0 }}" target="_blank">▶️</a>
       <a class="btn" href="/watch-240p/{{ group }}/{{ loop.index0 }}" target="_blank">📉 240p</a>
-      <button class="k" onclick='addFav("{{ ch.title|replace('"','&#34;') }}","{{ ch.url }}","{{ ch.logo }}")'>⭐</button>
+      <button class="k" style="color:#f5c518;border-color:#f5c518" onclick='addFav("{{ ch.title|replace('"','&#34;') }}","{{ ch.url }}","{{ ch.logo }}")'>⭐</button>
     </div>
   </div>
 </div>
@@ -263,19 +499,26 @@ input#search{width:60%;padding:8px;border-radius:6px;border:1px solid #0f0;backg
 </div>
 
 <script>
-/* 0 key -> random playback in current group */
 document.addEventListener("keydown", function(e){
   const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+  const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+  if(e.key === "Escape"){
+    if(isTyping){ active.blur(); }
+    return;
+  }
+  if(isTyping){
     return;
   }
   if(e.key === "0"){
     e.preventDefault();
     window.location.href = "/random/{{ group }}";
+  } else if(e.key === "/"){
+    e.preventDefault();
+    const s = document.getElementById("search");
+    if(s){ s.focus(); s.select(); }
   }
 });
 
-/* keypad + search integration */
 function updateSearch(ch){
   const inp = document.getElementById('search');
   inp.value = inp.value + ch;
@@ -294,7 +537,6 @@ function doSearch(){
   window.location = '/search?q=' + encodeURIComponent(q);
 }
 
-/* favourites client-side */
 function addFav(title, url, logo){
   let f = JSON.parse(localStorage.getItem('favs') || '[]');
   if (!f.find(x => x.url === url)) {
@@ -314,20 +556,22 @@ SEARCH_HTML = """<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Search results</title>
+<title>Search results — IPTVFLIX</title>
 <style>
-body{background:#000;color:#0f0;font-family:Arial;padding:12px}
-.card{display:flex;align-items:center;gap:10px;border:1px solid #0f0;border-radius:8px;padding:8px;margin:8px 0;background:#111}
-.card img{width:42px;height:42px;background:#222;border-radius:6px}
-a.btn{border:1px solid #0f0;color:#0f0;padding:6px 8px;border-radius:6px;text-decoration:none;margin-right:8px}
-button.k{padding:6px 8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px}
-input#q{width:70%;padding:8px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0}
+body{background:#141414;color:#fff;font-family:Arial;padding:12px;margin:0}
+a:focus,button:focus,input:focus{outline:3px solid #fff;outline-offset:2px}
+.card{display:flex;align-items:center;gap:10px;border:1px solid #333;border-radius:6px;padding:8px;margin:8px 0;background:#1f1f1f}
+.card img{width:42px;height:42px;background:#2a2a2a;border-radius:6px}
+a.btn{border:1px solid #555;color:#fff;padding:6px 10px;border-radius:4px;text-decoration:none;margin-right:6px;background:#2b2b2b;display:inline-block}
+a.btn:hover{background:#e50914;border-color:#e50914}
+button.k{padding:6px 10px;border-radius:4px;border:1px solid #555;background:#2b2b2b;color:#fff;margin-left:4px;cursor:pointer}
+input#q{width:70%;padding:8px;border-radius:4px;border:1px solid #555;background:#0d0d0d;color:#fff}
 </style>
 </head>
 <body>
-<h3>Search results for: "<span id="term">{{ query }}</span>"</h3>
-<a href="/">← Back</a>
-<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
+<h3 style="margin-top:0">Search results for: "<span id="term">{{ query }}</span>"</h3>
+<a class="btn" href="/">← Home</a>
+<button class="k" style="background:#e50914;border-color:#e50914" onclick="window.location.href='/random'">0: 🎲</button>
 
 <div style="margin-top:10px;">
   <input id="q" value="{{ query }}" placeholder="Search..." >
@@ -344,25 +588,34 @@ input#q{width:70%;padding:8px;border-radius:6px;border:1px solid #0f0;background
         <strong>{{ r.title }}</strong>
         <div style="margin-top:6px">
           <a class="btn" href="/watch/all/{{ r.index }}" target="_blank">▶ Watch</a>
-          <button class="k" onclick='addFav("{{ r.title|replace('"','&#34;') }}","{{ r.url }}","{{ r.logo }}")'>⭐</button>
+          <button class="k" style="color:#f5c518;border-color:#f5c518" onclick='addFav("{{ r.title|replace('"','&#34;') }}","{{ r.url }}","{{ r.logo }}")'>⭐</button>
         </div>
       </div>
     </div>
   {% endfor %}
 {% else %}
-  <div style="padding:16px;border:1px solid #0f0;border-radius:8px">No results found.</div>
+  <div style="padding:16px;border:1px solid #333;background:#1f1f1f;border-radius:6px">No results found.</div>
 {% endif %}
 </div>
 
 <script>
 document.addEventListener("keydown", function(e){
   const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+  const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+  if(e.key === "Escape"){
+    if(isTyping){ active.blur(); }
+    return;
+  }
+  if(isTyping){
     return;
   }
   if(e.key === "0"){
     e.preventDefault();
     window.location.href = "/random";
+  } else if(e.key === "/"){
+    e.preventDefault();
+    const box = document.getElementById("q");
+    if(box){ box.focus(); box.select(); }
   }
 });
 
@@ -396,71 +649,75 @@ WATCH_HTML = """<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ channel.title }}</title>
+<title>{{ channel.title }} — IPTVFLIX</title>
 <style>
 body{
-    background:#000;
-    color:#0f0;
+    background:#141414;
+    color:#fff;
     margin:0;
     font-family:Arial;
     padding:10px;
     text-align:center;
 }
+a:focus,button:focus,input:focus,video:focus{outline:3px solid #fff;outline-offset:2px}
 video{
     width:100%;
     height:auto;
     max-height:85vh;
-    border:2px solid #0f0;
+    border:2px solid #333;
+    border-radius:6px;
+    background:#000;
     margin-top:10px;
 }
 .btn{
     display:inline-block;
     padding:8px 14px;
-    border:1px solid #0f0;
-    color:#0f0;
-    border-radius:6px;
+    border:1px solid #555;
+    color:#fff;
+    border-radius:4px;
     text-decoration:none;
     cursor:pointer;
     margin:6px;
-    background:#111;
+    background:#2b2b2b;
 }
 .btn:hover{
-    background:#0f0;
-    color:#000;
+    background:#e50914;
+    border-color:#e50914;
 }
 #urlBox{
     width:90%;
     padding:8px;
     font-size:14px;
-    border-radius:6px;
-    border:1px solid #0f0;
-    background:#111;
-    color:#0f0;
+    border-radius:4px;
+    border:1px solid #555;
+    background:#0d0d0d;
+    color:#fff;
     margin-top:12px;
 }
 .copy-btn{
     padding:8px 14px;
-    border:1px solid #0f0;
-    border-radius:6px;
-    color:#0f0;
-    background:#111;
+    border:1px solid #555;
+    border-radius:4px;
+    color:#fff;
+    background:#2b2b2b;
     margin-left:6px;
+    cursor:pointer;
 }
 .copy-btn:hover{
-    background:#0f0;
-    color:#000;
+    background:#444;
 }
 </style>
 </head>
 <body>
 
-<h3>{{ channel.title }}</h3>
+<h3 style="margin-top:4px">{{ channel.title }}</h3>
 
 <!-- Buttons -->
 <div style="margin-top:5px;">
+  <a class="btn" href="/">🏠 Home</a>
   <button class="btn" onclick="reloadVideo()">🔄 Reload</button>
-  <button class="btn" onclick="window.location.href='{{ random_url or '/random' }}'">0: 🎲 Random</button>
-  <button class="btn" style="border-color:yellow;color:yellow;" onclick="addFavWatch()">⭐ Favourite</button>
+  <button class="btn" style="background:#e50914;border-color:#e50914" onclick="window.location.href='{{ random_url or '/random' }}'">0: 🎲 Random</button>
+  <button class="btn" style="border-color:#f5c518;color:#f5c518;" onclick="addFavWatch()">⭐ Favourite</button>
 </div>
 
 <!-- Copy URL box -->
@@ -477,7 +734,12 @@ video{
 <script>
 document.addEventListener("keydown", function(e){
   const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+  const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+  if(e.key === "Escape"){
+    if(isTyping){ active.blur(); }
+    return;
+  }
+  if(isTyping){
     return;
   }
   if(e.key === "0"){
@@ -523,27 +785,33 @@ FAV_HTML = """<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Favourites</title>
+<title>Favourites — IPTVFLIX</title>
 <style>
-body{background:#000;color:#0f0;font-family:Arial;padding:12px}
-.card{display:flex;align-items:center;gap:10px;border:1px solid yellow;border-radius:8px;padding:8px;margin:8px 0;background:#111}
-.card img{width:42px;height:42px;background:#222;border-radius:6px}
-a.btn{border:1px solid yellow;color:yellow;padding:6px 8px;border-radius:6px;text-decoration:none;margin-right:8px}
-a.btn:hover{background:yellow;color:#000}
-button.k{padding:6px 10px;border-radius:6px;border:1px solid #0f0;background:#111;color:#0f0;margin-left:6px;cursor:pointer}
+body{background:#141414;color:#fff;font-family:Arial;padding:12px;margin:0}
+a:focus,button:focus,input:focus{outline:3px solid #fff;outline-offset:2px}
+.card{display:flex;align-items:center;gap:10px;border:1px solid #f5c518;border-radius:6px;padding:8px;margin:8px 0;background:#1f1f1f}
+.card img{width:42px;height:42px;background:#2a2a2a;border-radius:6px}
+a.btn{border:1px solid #f5c518;color:#f5c518;padding:6px 10px;border-radius:4px;text-decoration:none;margin-right:6px;background:#2b2b2b;display:inline-block}
+a.btn:hover{background:#f5c518;color:#000}
+button.k{padding:6px 10px;border-radius:4px;border:1px solid #555;background:#2b2b2b;color:#fff;margin-left:4px;cursor:pointer}
 </style>
 </head>
 <body>
-<h2>⭐ Favourites</h2>
-<a href="/">← Back</a>
-<button class="k" onclick="window.location.href='/random'">0: 🎲</button>
+<h2 style="margin-top:0">⭐ Favourites</h2>
+<a class="btn" href="/">← Home</a>
+<button class="k" style="background:#e50914;border-color:#e50914" onclick="window.location.href='/random'">0: 🎲</button>
 
 <div id="favList" style="margin-top:12px;"></div>
 
 <script>
 document.addEventListener("keydown", function(e){
   const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")){
+  const isTyping = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA");
+  if(e.key === "Escape"){
+    if(isTyping){ active.blur(); }
+    return;
+  }
+  if(isTyping){
     return;
   }
   if(e.key === "0"){
@@ -561,8 +829,8 @@ function loadFavs(){
       <img src="${c.logo||''}" onerror="this.src='${'""" + LOGO_FALLBACK + """'}'">
       
       <button onclick="delFav(${i})" 
-              style="background:#000;color:red;border:1px solid red;
-                     border-radius:6px;padding:4px 10px;font-size:20px;
+              style="background:#2b2b2b;color:#ff4d4d;border:1px solid #ff4d4d;
+                     border-radius:4px;padding:4px 10px;font-size:20px;
                      cursor:pointer;">
         ×
       </button>
@@ -602,7 +870,7 @@ loadFavs();
 
 @app.route("/")
 def home():
-    return render_template_string(HOME_HTML, playlists=PLAYLISTS)
+    return render_template_string(HOME_HTML, playlists=PLAYLISTS, shelves=SHELF_GROUPS)
 
 @app.route("/list/<group>")
 def list_group(group):
