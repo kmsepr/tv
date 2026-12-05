@@ -471,7 +471,6 @@ input#search{width:60%;padding:8px;border-radius:4px;border:1px solid #555;backg
 <h3 style="margin-top:0">{{ group|capitalize }} Channels</h3>
 <a class="btn" href="/">← Home</a>
 <a class="btn btn-rand" href="/random/{{ group }}">0: 🎲 Random</a>
-<button class="k" onclick="window.location.href='/random/{{ group }}'">0: 🎲</button>
 
 <div style="margin-top:10px;">
   <input id="search" placeholder="Type or press / to search..." >
@@ -564,6 +563,7 @@ a:focus,button:focus,input:focus{outline:3px solid #fff;outline-offset:2px}
 .card img{width:42px;height:42px;background:#2a2a2a;border-radius:6px}
 a.btn{border:1px solid #555;color:#fff;padding:6px 10px;border-radius:4px;text-decoration:none;margin-right:6px;background:#2b2b2b;display:inline-block}
 a.btn:hover{background:#e50914;border-color:#e50914}
+a.btn-rand{background:#e50914;border-color:#e50914;color:#fff;font-weight:bold}
 button.k{padding:6px 10px;border-radius:4px;border:1px solid #555;background:#2b2b2b;color:#fff;margin-left:4px;cursor:pointer}
 input#q{width:70%;padding:8px;border-radius:4px;border:1px solid #555;background:#0d0d0d;color:#fff}
 </style>
@@ -571,7 +571,7 @@ input#q{width:70%;padding:8px;border-radius:4px;border:1px solid #555;background
 <body>
 <h3 style="margin-top:0">Search results for: "<span id="term">{{ query }}</span>"</h3>
 <a class="btn" href="/">← Home</a>
-<button class="k" style="background:#e50914;border-color:#e50914" onclick="window.location.href='/random'">0: 🎲</button>
+<a class="btn btn-rand" href="/random">0: 🎲 Random</a>
 
 <div style="margin-top:10px;">
   <input id="q" value="{{ query }}" placeholder="Search..." >
@@ -793,13 +793,14 @@ a:focus,button:focus,input:focus{outline:3px solid #fff;outline-offset:2px}
 .card img{width:42px;height:42px;background:#2a2a2a;border-radius:6px}
 a.btn{border:1px solid #f5c518;color:#f5c518;padding:6px 10px;border-radius:4px;text-decoration:none;margin-right:6px;background:#2b2b2b;display:inline-block}
 a.btn:hover{background:#f5c518;color:#000}
+a.btn-rand{background:#e50914;border-color:#e50914;color:#fff;font-weight:bold}
 button.k{padding:6px 10px;border-radius:4px;border:1px solid #555;background:#2b2b2b;color:#fff;margin-left:4px;cursor:pointer}
 </style>
 </head>
 <body>
 <h2 style="margin-top:0">⭐ Favourites</h2>
 <a class="btn" href="/">← Home</a>
-<button class="k" style="background:#e50914;border-color:#e50914" onclick="window.location.href='/random'">0: 🎲</button>
+<a class="btn btn-rand" href="/random">0: 🎲 Random</a>
 
 <div id="favList" style="margin-top:12px;"></div>
 
